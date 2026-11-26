@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MLP Herd Board</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦄</text></svg>" />
+  <link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <canvas id="snow" aria-hidden="true"></canvas>
+  <div class="garland" aria-hidden="true"></div>
+  <header class="top"><a class="brand" href="./">🦄 What <b>MLP</b> are you?</a><span class="brand-sub">Herd board 🎄</span></header>
+  <main>
+    <section class="card">
+      <div class="kicker">Live herd stats ❄️</div>
+      <h1>The MLP Herd</h1>
+      <p id="summary" class="sub">Counting ponies…</p>
+      <div class="chips" id="segs"></div>
+      <div class="bars" id="bars" style="margin-top:14px"></div>
+      <h2 style="margin-top:22px">Fresh from the stable</h2>
+      <div class="chips" id="recent"></div>
+      <div class="teaser" style="margin-top:18px">🔒 <b>Coming soon:</b> the MLP-team pony line-up. Which teammate is which pony?</div>
+      <div class="row"><a class="btn" href="./">Take the quiz 🦄</a></div>
+    </section>
+  </main>
+  <script src="config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/data.js"></script>
+  <script>
+    const W = window.WHATMLP, esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const SEG = { all: "🌍 Everyone", tech: "🧑‍💻 Tech", nontech: "🎅 Non-tech", brony: "🦄 Experts" };
+    let data, seg = "all";
+    function draw() {
+      const counts = seg === "all" ? data.ponies : (data.segments[seg] || {});
+      const total = Object.values(counts).reduce((a, b) => a + b, 0);
+      const max = Math.max(1, ...Object.values(counts));
+      document.getElementById("summary").textContent = `${data.total} colleague${data.total === 1 ? " has" : "s have"} found their pony.`;
+      document.getElementById("segs").innerHTML = Object.entries(SEG).map(([k, v]) => `<button class="chip ${k === seg ? "on" : ""}" data-k="${k}">${v}</button>`).join("");
+      document.querySelectorAll("#segs .chip").forEach((b) => b.onclick = () => { seg = b.dataset.k; draw(); });
+      document.getElementById("bars").innerHTML = W.PONIES.map((p) => ({ p, n: counts[p.id] || 0 })).sort((a, b) => b.n - a.n).map(({ p, n }) =>
+        `<div class="bar"><span>${p.mark} ${esc(p.name)}</span><span class="track"><span class="fill" style="display:block;width:${(n / max) * 100}%"></span></span><span>${total ? Math.round((n / total) * 100) : 0}%</span></div>`).join("");
+      document.getElementById("recent").innerHTML = (data.recent || []).map((r) => { const p = W.PONIES.find((x) => x.id === r.pony); return p ? `<span class="chip">${p.mark} ${esc(r.nickname)}</span>` : ""; }).join("") || "<span class='sub'>No named ponies yet.</span>";
+    }
+    if (!window.WHATMLP_API.enabled) document.getElementById("summary").textContent = "Herd stats aren't connected yet. Results are only saved in each player's browser for now.";
+    else window.WHATMLP_API.herdStats().then((d) => { data = d; draw(); }).catch(() => { document.getElementById("summary").textContent = "The herd is out grazing. Try again in a minute."; });
+  </script>
+</body>
+</html>
